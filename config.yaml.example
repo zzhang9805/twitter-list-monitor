@@ -6,7 +6,7 @@
 # Twitter API Configuration
 # ============================================
 twitter:
-  api_key: "YOUR_TWITTER_API_KEY"
+  api_key: ""  # Legacy only. For Blipbird set LIST_MONITOR_BLIPBIRD_KEY in .env.
   bearer_token: "YOUR_TWITTER_BEARER_TOKEN"
   
   list_ids:

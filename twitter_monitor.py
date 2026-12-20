@@ -541,7 +541,9 @@ def main():
     
     logger.info("\nInitializing API clients...")
     
-    twitter_api = TwitterAPI(api_key, delay_seconds=api_delay)
+    twitter_api = TwitterAPI(
+        api_key, delay_seconds=api_delay, blipbird_key=config.twitter.get("blipbird_key", "")
+    )
     openrouter_client = OpenRouterClient(openrouter_api_key, model=model, prompt_template=prompt_template)
     
     logger.info("Clients initialized")

@@ -6,7 +6,7 @@ Loads configuration from:
 2. .env file - API keys (override config.yaml values)
 
 Validates required fields:
-- twitter.api_key
+- twitter.api_key or LIST_MONITOR_BLIPBIRD_KEY
 - openrouter.api_key  
 - twitter.list_ids
 """
@@ -53,6 +53,10 @@ def load_env_config() -> Dict[str, Any]:
     # Return dict with only relevant env vars that are set
     env_config = {}
     
+    blipbird_key = os.getenv("LIST_MONITOR_BLIPBIRD_KEY", "").strip()
+    if blipbird_key:
+        env_config["blipbird_key"] = blipbird_key
+
     # Twitter API keys
     if os.getenv("TWITTER_API_KEY"):
         env_config["twitter_api_key"] = os.getenv("TWITTER_API_KEY")
@@ -84,8 +88,8 @@ def validate_config(config: Dict[str, Any]) -> None:
     else:
         twitter = config["twitter"]
         
-        if not twitter.get("api_key"):
-            errors.append("Missing required field: twitter.api_key")
+        if not (twitter.get("api_key") or twitter.get("blipbird_key")):
+            errors.append("Provide twitter.api_key or LIST_MONITOR_BLIPBIRD_KEY")
         
         if not twitter.get("list_ids") or len(twitter.get("list_ids", [])) == 0:
             errors.append("Missing required field: twitter.list_ids (at least one required)")
@@ -109,6 +113,8 @@ def merge_configs(yaml_config: Dict[str, Any], env_config: Dict[str, Any]) -> Di
     
     # Override twitter section
     if "twitter" in merged:
+        if "blipbird_key" in env_config:
+            merged["twitter"]["blipbird_key"] = env_config["blipbird_key"]
         if "twitter_api_key" in env_config:
             merged["twitter"]["api_key"] = env_config["twitter_api_key"]
         if "twitter_bearer_token" in env_config:

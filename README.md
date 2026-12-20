@@ -52,7 +52,7 @@ pip install pyyaml python-dotenv requests
 ```yaml
 # Twitter API 配置
 twitter:
-  api_key: "YOUR_TWITTER_API_KEY"
+  api_key: ""  # 仅用于旧服务，使用 LIST_MONITOR_BLIPBIRD_KEY 时留空
   bearer_token: "YOUR_TWITTER_BEARER_TOKEN"
   list_ids:
     - "LIST_ID_1"
@@ -87,7 +87,7 @@ logging:
 
 ```bash
 # Twitter API 配置
-TWITTER_API_KEY=your_twitter_api_key_here
+LIST_MONITOR_BLIPBIRD_KEY=
 TWITTER_BEARER_TOKEN=your_twitter_bearer_token_here
 
 # OpenRouter API 配置
@@ -101,13 +101,11 @@ API_DELAY_SECONDS=1
 
 ### 如何获取 API Key
 
-#### TwitterAPI.io
+#### 列表与推文读取
 
-1. 访问 [TwitterAPI.io](https://twitterapi.io/dashboard)
-2. 注册账号并订阅付费套餐
-3. 在 Dashboard 获取 API Key
+TwitterAPI.io 已永久停服。要让列表监控使用 Blipbird，将单独申请的密钥放在运行任务的环境变量或本地 `.env` 的 `LIST_MONITOR_BLIPBIRD_KEY` 中。该值优先于旧配置。删除该变量即可恢复原有选择，旧密钥不会发送到新域名。请勿提交密钥。
 
-**注意**：免费版 QPS=1（每 60 秒 1 个请求），付费版可达 QPS=20。
+每个列表和每位成员仍只取第一页，长列表可能不完整。新服务按实际返回的数据计费，推文详情和文章另计，空结果也有最低费用。
 
 #### OpenRouter
 
@@ -222,15 +220,14 @@ tail -f logs/cron.log
 
 | 服务 | 用量 | 单价 | 每日成本 |
 |------|------|------|----------|
-| TwitterAPI.io | 50 accounts × 20 tweets | $0.00015/tweet | 约 $0.15 |
+| Blipbird 时间线 | 50 个账号各返回 20 条 | $0.15/千条 | 约 $0.15，另计列表、详情和文章 |
 | OpenRouter (Kimi K2.5) | ~50K tokens | ~$0.002/1K tokens | 约 $0.01 |
-| **合计** | | | **约 $0.16/天** |
+
 
 ### 成本优化建议
 
 1. **减少监控列表数**：只监控核心列表
-2. **降低推文数量**：使用 `--max-tweets 10` 减少获取量
-3. **选择免费套餐**：TwitterAPI.io 免费版适合小规模使用
+2. **控制轮询频率**：减少定时任务的次数。`--max-tweets` 限制本地处理量，不能限制已返回页面的费用。
 
 ## 项目结构
 
@@ -251,9 +248,7 @@ twitter-list-monitor/
 
 ### Q: 程序运行很慢怎么办？
 
-A: TwitterAPI.io 免费版限制较严。解决方案：
-1. 升级到付费版（QPS=20）
-2. 在 config.yaml 中将 `api_delay_seconds` 调低
+A: 检查监控列表的成员数量、接口限流和 `api_delay_seconds` 设置。
 
 ### Q: 如何只监控特定用户的推文？
 

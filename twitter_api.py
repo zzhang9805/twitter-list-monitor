@@ -40,14 +40,19 @@ class TwitterAPI:
     MAX_RETRIES = 3
     RETRY_BACKOFF_FACTOR = 2  # Exponential backoff multiplier
     
-    def __init__(self, api_key: str, delay_seconds: float = 0.1):
+    def __init__(self, api_key: Optional[str], delay_seconds: float = 0.1, *, blipbird_key: str = ""):
         """
         Initialize TwitterAPI client.
         
         Args:
             api_key: TwitterAPI.io API key
+            blipbird_key: Separate opt-in key for compatible reads
             delay_seconds: Delay between requests for rate limiting (default: 0.1s for QPS=20)
         """
+        self.use_blipbird = bool(blipbird_key.strip())
+        if self.use_blipbird:
+            self.BASE_URL = "https://api.blipbird.com"
+            api_key = blipbird_key.strip()
         self.api_key = api_key
         self.delay_seconds = delay_seconds
         self.session = requests.Session()
@@ -102,7 +107,9 @@ class TwitterAPI:
                 response = self.session.request(
                     method=method,
                     url=url,
-                    params=params
+                    params=params,
+                    allow_redirects=False,
+                    timeout=30,
                 )
                 
                 # Handle specific status codes
@@ -122,7 +129,7 @@ class TwitterAPI:
                         continue
                 else:
                     # Other client errors
-                    error_msg = f"API error {response.status_code}: {response.text}"
+                    error_msg = f"API error {response.status_code}"
                     logger.error(error_msg)
                     raise TwitterAPIError(error_msg)
                     
@@ -198,10 +205,9 @@ class TwitterAPI:
             TwitterAPIError: On API errors
         """
         url = f"{self.BASE_URL}/twitter/user/last_tweets"
-        params = {
-            "userName": username,
-            "maxResults": max_tweets
-        }
+        params = {"userName": username}
+        if not self.use_blipbird:
+            params["maxResults"] = max_tweets
         
         logger.info(f"Fetching tweets for user: {username}, max: {max_tweets}")
         
@@ -216,7 +222,7 @@ class TwitterAPI:
                 if "data" in data and isinstance(data["data"], dict):
                     nested = data["data"]
                     if "tweets" in nested:
-                        return nested["tweets"]
+                        return nested["tweets"][:max(0, max_tweets)]
                     elif "data" in nested:
                         return nested["data"]
                     elif "results" in nested:
